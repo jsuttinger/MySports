@@ -34,6 +34,13 @@ export const SPORTS = [
     logo: 'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png',
     accentColor: '#A78BFA',
   },
+  {
+    key: 'ncaab',
+    label: 'NCAAB',
+    url: 'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard',
+    logo: 'https://a.espncdn.com/redesign/assets/img/icons/NCAASports_MensBasketball.png',
+    accentColor: '#2DD4BF',
+  },
 ]
 
 // ESPN's `status.type.state` is one of: 'pre' | 'in' | 'post'.
@@ -589,12 +596,71 @@ export async function fetchNhlGameSummary(eventId) {
   }
 }
 
+// College basketball's box score is simpler than the other sports': one flat
+// per-player stat category per team (MIN, PTS, FG, 3PT, FT, REB, AST, TO,
+// STL, BLK, OREB, DREB, PF, in that order) instead of several, so it's
+// parsed directly with the same shared parseBoxScoreCategory MLB/football
+// use. There's no scoring-play log here by design -- a made basket happens
+// every 20-30 seconds, nothing like the rare, discrete goals/runs/touchdowns
+// the other sports' scoring summaries list.
+const NCAAB_SUMMARY_URL = 'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary'
+
+// Team-level totals: a curated subset of the (20+) stats ESPN returns,
+// matching the line ESPN's own box score page leads with. The short code
+// for each ("REB", "AST", etc) is inconsistently split across two fields --
+// most entries carry it as `abbreviation` (with `label` spelled out in
+// full, e.g. "Rebounds"), but the makes-attempts lines (e.g. "19-40" for FG)
+// have no `abbreviation` at all and use `label` directly ("FG"). Falling
+// back to `label` when `abbreviation` is absent covers both.
+const NCAAB_TOTALS_CODES = ['FG', '3PT', 'FT', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF']
+
+function parseNcaabTeamTotals(teamEntry) {
+  const byCode = {}
+  ;(teamEntry?.statistics ?? []).forEach((stat) => {
+    byCode[stat.abbreviation ?? stat.label] = stat.displayValue
+  })
+  const totals = {}
+  NCAAB_TOTALS_CODES.forEach((code) => {
+    totals[code] = byCode[code] ?? null
+  })
+  return totals
+}
+
+function parseNcaabBoxScoreTeam(teamEntry, playersEntry) {
+  const category = playersEntry?.statistics?.[0]
+  return {
+    abbreviation: teamEntry?.team?.abbreviation ?? '',
+    labels: category?.labels ?? [],
+    rows: parseBoxScoreCategory(category),
+    totals: parseNcaabTeamTotals(teamEntry),
+  }
+}
+
+// Full player-level box score for one college basketball game, fetched
+// lazily (only once the card is actually expanded) -- same pattern as the
+// other sports' fetch*GameSummary functions.
+export async function fetchNcaabGameSummary(eventId) {
+  const response = await fetch(`${NCAAB_SUMMARY_URL}?event=${eventId}`)
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} ${response.statusText}`)
+  }
+  const json = await response.json()
+  const teams = json.boxscore?.teams ?? []
+  const players = json.boxscore?.players ?? []
+  const boxScore = teams.map((teamEntry) => {
+    const playersEntry = players.find((p) => p.team?.abbreviation === teamEntry.team?.abbreviation)
+    return parseNcaabBoxScoreTeam(teamEntry, playersEntry)
+  })
+  return { boxScore }
+}
+
 // Scoring plays only (no box score) for sports that don't have a full
 // dedicated detail view yet. Returns [] for sports without a known summary
 // endpoint/shape rather than throwing, so callers can treat "unsupported"
-// and "no plays yet" the same way. Currently empty -- NFL, NCAAF, MLB, and
-// NHL all have their own dedicated fetch with a full box score; kept around
-// as the fallback path for any future sport that only needs scoring plays.
+// and "no plays yet" the same way. Currently empty -- NFL, NCAAF, MLB, NHL,
+// and NCAAB all have their own dedicated fetch with a full box score; kept
+// around as the fallback path for any future sport that only needs scoring
+// plays.
 const SCORING_SUMMARY_URLS = {}
 
 export async function fetchScoringPlays(sportKey, eventId) {

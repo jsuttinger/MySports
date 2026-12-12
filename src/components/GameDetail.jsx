@@ -1,6 +1,7 @@
 import MlbGameDetail from './MlbGameDetail'
 import FootballGameDetail from './FootballGameDetail'
 import NhlGameDetail from './NhlGameDetail'
+import NcaabGameDetail from './NcaabGameDetail'
 import GenericGameDetail from './GenericGameDetail'
 
 // Sport-aware dispatcher: add a case here (and a matching component) to
@@ -15,6 +16,7 @@ function GameDetail({ sportKey, game, expanded, lastUpdated }) {
     return <FootballGameDetail sportKey={sportKey} game={game} expanded={expanded} lastUpdated={lastUpdated} />
   }
   if (sportKey === 'nhl') return <NhlGameDetail game={game} expanded={expanded} lastUpdated={lastUpdated} />
+  if (sportKey === 'ncaab') return <NcaabGameDetail game={game} expanded={expanded} lastUpdated={lastUpdated} />
   return <GenericGameDetail game={game} sportKey={sportKey} expanded={expanded} lastUpdated={lastUpdated} />
 }
 

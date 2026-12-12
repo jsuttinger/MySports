@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Scoreboard',
         short_name: 'Scoreboard',
-        description: 'Live scores for NFL, NCAAF, MLB, and NHL',
+        description: 'Live scores for NFL, NCAAF, NCAAB, MLB, and NHL',
         start_url: '/MySports/',
         scope: '/MySports/',
         display: 'standalone',
