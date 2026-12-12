@@ -8,11 +8,24 @@
   --text-tertiary: #8c8c95;
   --live: #ff453a;
   --pin: #ffd60a;
+  /* Shared easing for press/expand motion -- a quick decelerating curve
+     (fast start, soft landing) rather than flat "ease", used everywhere a
+     tap or reveal needs to feel snappy rather than mechanical. */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
+  /* Mobile Safari/Chrome's default tap highlight (a gray flash rectangle)
+     reads as web-page-ish; every tap target below gets its own deliberate
+     :active feedback instead. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  /* iOS momentum scrolling for any element that ends up scrollable. */
+  -webkit-overflow-scrolling: touch;
 }
 
 body {
@@ -29,6 +42,23 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Buttons and inputs don't inherit the page font or color by default in
+   every browser -- without this, a button's own text can silently render in
+   the OS's default UI font instead of the app's, which reads as sloppy. */
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  /* Skips the ~300ms tap-delay some mobile browsers still apply while they
+     wait to see if a tap becomes a double-tap-to-zoom gesture. */
+  touch-action: manipulation;
 }
 
 .app {
@@ -98,10 +128,18 @@ body {
   background: var(--surface);
   color: var(--text-secondary);
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .icon-button:hover {
   color: var(--text);
+}
+
+.icon-button:active {
+  transform: scale(0.9);
+  transition-duration: 0.08s;
 }
 
 /* Bottom tab bar */
@@ -135,7 +173,13 @@ body {
   cursor: pointer;
   transition:
     background 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.15s ease,
+    transform 0.15s var(--ease-snappy);
+}
+
+.bottom-tab:active {
+  transform: scale(0.92);
+  transition-duration: 0.08s;
 }
 
 .bottom-tab__logo {
@@ -186,10 +230,18 @@ body {
   color: var(--text-secondary);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .floating-refresh-button:hover {
   color: var(--text);
+}
+
+.floating-refresh-button:active {
+  transform: scale(0.88);
+  transition-duration: 0.08s;
 }
 
 .floating-refresh-button:disabled {
@@ -225,11 +277,17 @@ body {
   cursor: pointer;
   transition:
     background 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .date-pill:hover {
   color: var(--text);
+}
+
+.date-pill:active {
+  transform: scale(0.92);
+  transition-duration: 0.08s;
 }
 
 .date-pill--selected {
@@ -297,13 +355,22 @@ body {
   border-left: 4px solid var(--accent);
   border-radius: 20px;
   padding: 18px 20px 18px 18px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
-  transition: background 0.15s ease;
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition:
+    background 0.15s ease,
+    transform 0.15s var(--ease-snappy);
   cursor: pointer;
 }
 
 .game-card:hover {
   background: var(--surface-2);
+}
+
+.game-card:active {
+  transform: scale(0.985);
+  transition-duration: 0.08s;
 }
 
 .game-card:focus-visible {
@@ -375,6 +442,19 @@ body {
   border-radius: 50%;
   background: var(--live);
   flex: none;
+  animation: live-dot-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes live-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent);
+  }
+  50% {
+    opacity: 0.55;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 0%, transparent);
+  }
 }
 
 .status-detail {
@@ -397,7 +477,7 @@ body {
 
 .chevron {
   flex: none;
-  transition: transform 0.2s ease;
+  transition: transform 0.25s var(--ease-snappy);
 }
 
 .chevron--expanded {
@@ -424,10 +504,18 @@ body {
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .pin-button:hover {
   color: var(--text-secondary);
+}
+
+.pin-button:active {
+  transform: scale(0.8);
+  transition-duration: 0.08s;
 }
 
 .pin-button--active {
@@ -437,7 +525,8 @@ body {
 .game-card--pinned {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--pin) 50%, transparent),
-    0 3px 12px rgba(0, 0, 0, 0.22);
+    0 3px 12px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 /* Teams */
@@ -704,7 +793,7 @@ body {
 .game-detail-wrapper {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.25s ease;
+  transition: grid-template-rows 0.3s var(--ease-snappy);
 }
 
 .game-detail-wrapper--expanded {
@@ -836,11 +925,17 @@ td.box-score__team {
   cursor: pointer;
   transition:
     background 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .full-box-toggle__button:hover {
   color: var(--text);
+}
+
+.full-box-toggle__button:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
 }
 
 .full-box-toggle__content {
@@ -987,10 +1082,18 @@ td.box-score__team {
   color: var(--text-secondary);
   font-size: 16px;
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .favorites-screen__close:hover {
   color: var(--text);
+}
+
+.favorites-screen__close:active {
+  transform: scale(0.9);
+  transition-duration: 0.08s;
 }
 
 .favorites-screen__search {
@@ -1018,6 +1121,9 @@ td.box-score__team {
 .favorites-sport-group {
   border-radius: 14px;
   background: var(--surface);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
   overflow: hidden;
 }
 
@@ -1033,6 +1139,12 @@ td.box-score__team {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.15s var(--ease-snappy);
+}
+
+.favorites-sport-group__header:active {
+  transform: scale(0.98);
+  transition-duration: 0.08s;
 }
 
 .favorites-sport-group__logo {
@@ -1080,10 +1192,18 @@ td.box-score__team {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s var(--ease-snappy);
 }
 
 .favorite-team-row:hover {
   background: var(--surface-2);
+}
+
+.favorite-team-row:active {
+  transform: scale(0.98);
+  transition-duration: 0.08s;
 }
 
 .favorite-team-row--active {
@@ -1143,4 +1263,91 @@ td.box-score__team {
 
 .status-dot--final {
   background: #6ee7b7;
+}
+
+/* Scoreboard skeleton -- shown in place of the game list during the first
+   fetch for a sport/date. Mirrors game-card's shape (status line, two team
+   rows each with a logo circle, two text bars, and a score) with shimmering
+   placeholder blocks instead of real content. */
+
+.game-card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 18px 20px 18px 18px;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.skeleton-circle,
+.skeleton-bar {
+  flex: none;
+  border-radius: 6px;
+  background: linear-gradient(
+    100deg,
+    var(--surface-2) 35%,
+    color-mix(in srgb, var(--text-tertiary) 25%, var(--surface-2)) 50%,
+    var(--surface-2) 65%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.skeleton-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skeleton-bar--status {
+  width: 90px;
+  height: 12px;
+}
+
+.skeleton-bar--name {
+  width: 55%;
+  height: 13px;
+}
+
+.skeleton-bar--sub {
+  width: 28%;
+  height: 9px;
+}
+
+.skeleton-bar--score {
+  width: 22px;
+  height: 18px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-circle,
+  .skeleton-bar {
+    animation: none;
+  }
+
+  .live-dot {
+    animation: none;
+  }
 }

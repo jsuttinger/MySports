@@ -6,6 +6,7 @@ import { usePinnedGames } from './hooks/usePinnedGames'
 import { todayParam } from './utils/date'
 import DateStrip from './components/DateStrip'
 import GameList from './components/GameList'
+import ScoreboardSkeleton from './components/ScoreboardSkeleton'
 import LastUpdated from './components/LastUpdated'
 import BottomTabBar from './components/BottomTabBar'
 import PullToRefresh from './components/PullToRefresh'
@@ -73,7 +74,7 @@ function App() {
         <LastUpdated timestamp={sportData?.lastUpdated} />
 
         <main>
-          {!sportData && <p className="state-message">Loading scores…</p>}
+          {!sportData && <ScoreboardSkeleton />}
           {sportData && (
             <GameList
               sport={sportData}
